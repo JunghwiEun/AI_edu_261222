@@ -43,3 +43,38 @@
 | 참고 | `catalog/tests/test_2_features.py:80-88`, `catalog/tests/pricing_flow.py` | 여러 화면의 배너는 10%에서만 확인합니다. 15%에서는 G1이 상세 화면의 배너만 읽습니다. 배너가 공용 템플릿 하나라 지금 위험은 낮습니다 | 베이스라인 뒤에는 테스트를 고치지 않으므로, 설정을 15%로 바꿀 때 화면에서 한 번 확인합니다 |
 
 **저장할 때 참고:** `notes/review-2.md`에 이전 리뷰가 이미 있습니다. 파일을 열다가 내용을 봤지만, 위 판정은 직접 연 코드와 실행 출력으로 내렸습니다. 그 리뷰의 배너 뮤테이션 지적은 넣지 않았습니다. 해당 뮤테이션은 `"when": "before"`, 즉 고치기 전 코드용이라 고친 뒤 적용되지 않는 것이 설계대로입니다. 뮤테이션은 실행하지 않았습니다.
+
+---
+
+## 두 번째 리뷰 (`code-review`, `baseline-2...fixed-2`)
+
+**문제 2 두 번째 리뷰 결론: 필수 수정 0개, 참고 2개** (범위 `baseline-2...fixed-2`, 커밋 `0127e50 문제 2 수정` 1개)
+
+### Standards
+**필수 수정:** 없음. 바뀐 앱 파일 4개는 CONTRACT-2의 「수정 파일」과 같습니다. 테스트 · 도구 · seed · `bakery/settings.py`는 diff에 없고, `notes/FEATURE_MAP.md`도 함께 갱신됐습니다.
+
+**참고 (둘 다 판단 사항)**
+1. `catalog/templatetags/member.py:13-24`, smell: possible Divergent Change
+   - 무엇: 템플릿 필터 모듈이 할인율 조회와 회원가 계산까지 맡습니다. 뷰(`catalog/shop_views.py:7`)와 context processor(`catalog/context_processors.py:3`)가 templatetags에서 가져다 씁니다.
+   - 근거: 제약 2는 「화면 코드(뷰·템플릿)에 … 끝자리 처리 규칙(10원 미만 버림)을 직접 적지 않는다」입니다. 이 모듈을 「템플릿」으로 읽지 않으면 위반이 아닙니다. CONTRACT-2 추천안에도 이 해석이 적혀 있습니다.
+   - 고칠 방법: 원하면 계산을 `catalog/pricing.py`로 옮기고 필터는 그것을 부르게 합니다. 수정 파일 범위를 다시 정해야 합니다.
+2. `catalog/templatetags/member.py:21-22`, smell: possible Repeated Switches
+   - 무엇: `tier == "basic"` 분기가 생겨 `bakery/settings.py:69`의 `"basic": 0`은 가격 계산에 쓰이지 않습니다. 같은 등급 비교가 `shop_views.py:18`, `context_processors.py:13`에도 있습니다.
+   - 근거: smell baseline입니다. 분기 자체는 필요합니다. 없으면 일반 등급 2,995원이 2,990원이 되어 P1을 어깁니다.
+   - 고칠 방법: 지금은 그대로 둬도 됩니다.
+
+### Spec
+**필수 수정:** 없음. **참고:** 없음.
+
+- **P1~P3:** 상세 · 장바구니 · 주문 · 목록이 모두 `member_price` 하나를 씁니다. 일반 등급은 정가 그대로이고, 골드는 할인 후 10원 미만을 버립니다. 줄 금액은 단가 × 수량입니다.
+- **P4와 완료 조건(설정 한 곳):** 배너가 `{{ gold_discount_rate }}`를 씁니다(`templates/partials/header_extra.html:11`). 설정을 읽는 곳은 `member.py:15` 하나입니다. `git grep` 결과 뷰와 템플릿에 `0.9` · `10%` · 버림 계산이 남아 있지 않습니다.
+- **제약 3 · 4:** 설정값은 `"gold": 10` 그대로입니다. 금액 표시 형식과 화면 구성은 바뀌지 않았습니다.
+- **범위 밖 동작:** 찾지 못했습니다.
+
+### 확인 방법과 한계
+- `manage.py test catalog`: `Ran 29 tests … OK`. HEAD에서 돌렸지만, `fixed-2` 뒤로 `catalog/`와 `templates/`는 바뀌지 않았습니다. 실행 뒤 `git status`는 깨끗합니다.
+- `check.py`, 측정, 뮤테이션은 실행하지 않았고 화면도 직접 열지 않았습니다.
+- 지정된 diff 안에 `notes/review-2.md`가 새 파일로 들어 있어, 기존 리뷰 내용이 제 눈에 들어왔습니다. 위 판정은 코드와 명세를 직접 보고 내렸습니다.
+- 파일은 고치거나 쓰지 않았습니다.
+
+**요약:** Standards는 필수 0 · 참고 2이고, 가장 큰 것은 가격 계산이 템플릿 필터 모듈에 있는 점(제약 2의 해석 문제)입니다. Spec은 필수 0 · 참고 0이고, 문제 없음입니다.
