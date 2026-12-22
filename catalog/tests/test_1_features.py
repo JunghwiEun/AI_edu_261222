@@ -48,7 +48,7 @@ class ProductScreenTest(TestCase):
         ]
         return {make_product(name, self.cake, reviews=reviews): expected for name, reviews, expected in cases}
 
-    # 판매 중인 상품만 목록에 보인다
+    # 판매 중인 상품만 목록에 보인다 · F-CATALOG-001 · T-CATALOG-001-FUNC-001
     def test_r1_active_products_only(self):
         for name in ["가 빵", "나 빵", "다 빵", "라 빵", "마 빵"]:
             make_product(name, self.cake)
@@ -56,7 +56,7 @@ class ProductScreenTest(TestCase):
         self.assertEqual(names(self.rows()), ["가 빵", "나 빵", "다 빵", "라 빵", "마 빵"])
         self.assertEqual(names(self.rows("/products/?category=cake")), ["가 빵", "나 빵", "다 빵", "라 빵", "마 빵"])
 
-    # 종류 순서대로, 같은 종류 안에서는 상품명 가나다순으로 나열한다
+    # 종류 순서대로, 같은 종류 안에서는 상품명 가나다순으로 나열한다 · F-CATALOG-002 · T-CATALOG-002-FUNC-001
     def test_r2_category_order_then_name(self):
         # 등록 순서, 종류 이름순, 상품 이름순이 모두 화면 순서와 다르다
         bread = make_category("식빵", "bread", display_order=2)
@@ -69,12 +69,12 @@ class ProductScreenTest(TestCase):
             [("녹차 롤", "케이크"), ("호두 롤", "케이크"), ("곡물 식빵", "식빵"), ("우유 식빵", "식빵")],
         )
 
-    # 주요 재료는 가나다순 3개까지 보이고, 더 있으면 「외 N개」로 줄인다
+    # 주요 재료는 가나다순 3개까지 보이고, 더 있으면 「외 N개」로 줄인다 · F-CATALOG-003 · T-CATALOG-003-FUNC-001
     def test_r3_three_ingredients_all_shown(self):
         make_product("재료 셋", self.cake, ingredients=["호두", "버터", "밀가루"])
         self.assertEqual(self.rows()[0]["ingredients"], "밀가루, 버터, 호두")
 
-    # 주요 재료는 가나다순 3개까지 보이고, 더 있으면 「외 N개」로 줄인다
+    # 주요 재료는 가나다순 3개까지 보이고, 더 있으면 「외 N개」로 줄인다 · F-CATALOG-003 · T-CATALOG-003-FUNC-002
     def test_r3_more_than_three_are_cut(self):
         make_product("재료 넷", self.cake, ingredients=["호두", "설탕", "버터", "밀가루"])
         make_product("재료 다섯", self.cake, ingredients=["호두", "버터", "밀가루", "설탕", "달걀"])
@@ -82,7 +82,7 @@ class ProductScreenTest(TestCase):
         self.assertEqual(rows["재료 넷"]["ingredients"], "밀가루, 버터, 설탕 외 1개")
         self.assertEqual(rows["재료 다섯"]["ingredients"], "달걀, 밀가루, 버터 외 2개")
 
-    # 재고는 영업 중인 매장만 더하고, 0이면 「품절」로 보인다
+    # 재고는 영업 중인 매장만 더하고, 0이면 「품절」로 보인다 · F-CATALOG-004 · T-CATALOG-004-FUNC-001
     def test_r4_zero_is_sold_out_one_is_counted(self):
         store = make_store("본점")
         make_product("재고 영개", self.cake, stocks=[(store, 0)])
@@ -93,7 +93,7 @@ class ProductScreenTest(TestCase):
         self.assertEqual(rows["재고 한개"]["stock"], "1개")
         self.assertEqual(rows["재고 행 없음"]["stock"], "품절")
 
-    # 재고는 영업 중인 매장만 더하고, 0이면 「품절」로 보인다
+    # 재고는 영업 중인 매장만 더하고, 0이면 「품절」로 보인다 · F-CATALOG-004 · T-CATALOG-004-FUNC-002
     def test_r4_only_open_stores(self):
         main, gangnam = make_store("본점"), make_store("강남점")
         closed = make_store("수원점", is_open=False)
@@ -104,12 +104,12 @@ class ProductScreenTest(TestCase):
         self.assertEqual(rows["영업 합산"]["stock"], "7개")
         self.assertEqual(rows["휴업만"]["stock"], "품절")
 
-    # 별점은 숨김 리뷰를 뺀 평균과 리뷰 수로 보이고, 없으면 「리뷰 없음」이다
+    # 별점은 숨김 리뷰를 뺀 평균과 리뷰 수로 보이고, 없으면 「리뷰 없음」이다 · F-CATALOG-005 · T-CATALOG-005-FUNC-001
     def test_r5_rating_rounding_and_hidden(self):
         expected = {product.name: rating for product, rating in self.make_rating_products().items()}
         self.assertEqual({row["name"]: row["rating"] for row in self.rows()}, expected)
 
-    # 상품 상세의 별점도 목록과 같게 보인다
+    # 상품 상세의 별점도 목록과 같게 보인다 · F-CATALOG-008 · T-CATALOG-008-FUNC-001
     def test_c1_detail_rating(self):
         expected = self.make_rating_products()
         listed = by_name(self.rows())
@@ -117,7 +117,7 @@ class ProductScreenTest(TestCase):
             self.assertEqual(self.detail_rating(product), rating, f"{product.name} 상세 별점")
             self.assertEqual(listed[product.name]["rating"], rating, f"{product.name} 목록 별점")
 
-    # 상품명을 누르면 그 상품의 상세 화면으로 간다
+    # 상품명을 누르면 그 상품의 상세 화면으로 간다 · F-CATALOG-006 · T-CATALOG-006-FUNC-001
     def test_r6_name_links_to_detail(self):
         bread = make_category("식빵", "bread", display_order=2)
         products = [
@@ -131,7 +131,7 @@ class ProductScreenTest(TestCase):
             self.assertEqual(href, f"/products/{product.slug}/")
             self.assertIn(f'<h1 id="product-name">{product.name}</h1>', self.page(href))
 
-    # 재고 · 리뷰를 바꾸면 다음 요청에 바로 보인다
+    # 재고 · 리뷰를 바꾸면 다음 요청에 바로 보인다 · F-CATALOG-007 · T-CATALOG-007-FUNC-001
     def test_r7_changes_show_on_next_request(self):
         main, gangnam = make_store("본점"), make_store("강남점")
         product = make_product("바뀌는 빵", self.cake, stocks=[(main, 3), (gangnam, 4)])
@@ -151,7 +151,7 @@ class ProductScreenTest(TestCase):
         last = self.rows()[0]
         self.assertEqual((last["stock"], last["rating"]), ("품절", "리뷰 없음"))
 
-    # 종류를 고르면 그 종류만 보이고, 제목의 「N개」가 줄 수와 같다
+    # 종류를 고르면 그 종류만 보이고, 제목의 「N개」가 줄 수와 같다 · F-CATALOG-009 · T-CATALOG-009-FUNC-001
     def test_c2_category_filter_and_count(self):
         bread = make_category("식빵", "bread", display_order=2)
         for name in ["녹차 롤", "호두 롤"]:
@@ -165,7 +165,7 @@ class ProductScreenTest(TestCase):
         self.assertEqual(len(self.rows()), 5)
         self.assertEqual(self.title_count("/products/"), "5개")
 
-    # 골드 회원에게 회원가 칸이 보인다
+    # 골드 회원에게 회원가 칸이 보인다 · F-PRICING-008 · T-PRICING-008-FUNC-001
     def test_c3_gold_member_price_column(self):
         make_product("사천원 빵", self.cake, price=4000)
         self.assertNotIn("member_price", self.rows()[0])
